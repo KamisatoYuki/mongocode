@@ -8,22 +8,28 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import com.example.model.ConnectionInfo;
 import com.example.model.FieldInfo;
 import com.example.model.TableInfo;
 import com.example.utils.TranStrUtils;
 
-public class GainTable {
+import lombok.Data;
 
-    public static List<TableInfo> getTableInfo(ConnectionInfo connectionInfo) {
+@Data
+public class GainTable {
+    private String databaseName;
+    private String username;
+    private String password;
+    private String packageName;
+    private String projectName;
+
+    public List<TableInfo> getTableInfo() {
         String TABLE_SQL = "show table status";
-        String url = "jdbc:mysql://localhost:3306/" + connectionInfo.getDatabaseName()
+        String url = "jdbc:mysql://localhost:3306/" + databaseName
                 + "?useSSL=false&allowPublicKeyRetrieval=true";
 
         List<TableInfo> tableInfoList = new ArrayList<>();
 
-        try (Connection conn = DriverManager.getConnection(url, connectionInfo.getUsername(),
-                connectionInfo.getPassword());
+        try (Connection conn = DriverManager.getConnection(url, username, password);
                 PreparedStatement ps = conn.prepareStatement(TABLE_SQL);
                 ResultSet rs = ps.executeQuery();
 
@@ -32,11 +38,11 @@ public class GainTable {
                 TableInfo tableInfo = new TableInfo();
                 String name = rs.getString("name");
                 tableInfo.setTableName(transforField(name));
-                tableInfo.setPackageName(connectionInfo.getPackageName());
-                tableInfo.setProjectName(connectionInfo.getProjectName());
+                tableInfo.setPackageName(packageName);
+                tableInfo.setProjectName(projectName);
                 tableInfo.setUrl(url);
-                tableInfo.setUsername(connectionInfo.getUsername());
-                tableInfo.setPassword(connectionInfo.getPassword());
+                tableInfo.setUsername(username);
+                tableInfo.setPassword(password);
 
                 List<FieldInfo> fieldInfoList = getFieldInfo(conn, name);
                 tableInfo.setFieldInfoList(fieldInfoList);
@@ -48,7 +54,7 @@ public class GainTable {
         return tableInfoList;
     }
 
-    private static List<FieldInfo> getFieldInfo(Connection conn, String tableName) {
+    private List<FieldInfo> getFieldInfo(Connection conn, String tableName) {
         String FIELD_SQL = "show full fields from " + tableName;
 
         List<FieldInfo> fieldInfoList = new ArrayList<>();
@@ -73,7 +79,7 @@ public class GainTable {
         return fieldInfoList;
     }
 
-    private static String transforType(String type) {
+    private String transforType(String type) {
         if (type.contains("(")) {
             type = type.substring(0, type.indexOf("("));
         }
@@ -96,7 +102,7 @@ public class GainTable {
         return res;
     }
 
-    private static String transforField(String name) {
+    private String transforField(String name) {
         StringBuilder sb = new StringBuilder();
         String[] strs = name.split("_");
         sb.append(strs[0]);
