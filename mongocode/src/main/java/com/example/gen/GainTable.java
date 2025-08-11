@@ -8,17 +8,22 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import com.example.model.ConnectionInfo;
+import com.example.model.FieldInfo;
+import com.example.model.TableInfo;
+import com.example.utils.TranStrUtils;
+
 public class GainTable {
 
-    public static List<TableInfo> getTableInfo() {
-        String url = "jdbc:mysql://localhost:3306/test";
-        String username = "root";
-        String password = "Mysql123";
+    public static List<TableInfo> getTableInfo(ConnectionInfo connectionInfo) {
         String TABLE_SQL = "show table status";
+        String url = "jdbc:mysql://localhost:3306/" + connectionInfo.getDatabaseName()
+                + "?useSSL=false&allowPublicKeyRetrieval=true";
 
         List<TableInfo> tableInfoList = new ArrayList<>();
 
-        try (Connection conn = DriverManager.getConnection(url, username, password);
+        try (Connection conn = DriverManager.getConnection(url, connectionInfo.getUsername(),
+                connectionInfo.getPassword());
                 PreparedStatement ps = conn.prepareStatement(TABLE_SQL);
                 ResultSet rs = ps.executeQuery();
 
@@ -26,7 +31,12 @@ public class GainTable {
             while (rs.next()) {
                 TableInfo tableInfo = new TableInfo();
                 String name = rs.getString("name");
-                tableInfo.setTableName(transforField(name, true));
+                tableInfo.setTableName(transforField(name));
+                tableInfo.setPackageName(connectionInfo.getPackageName());
+                tableInfo.setProjectName(connectionInfo.getProjectName());
+                tableInfo.setUrl(url);
+                tableInfo.setUsername(connectionInfo.getUsername());
+                tableInfo.setPassword(connectionInfo.getPassword());
 
                 List<FieldInfo> fieldInfoList = getFieldInfo(conn, name);
                 tableInfo.setFieldInfoList(fieldInfoList);
@@ -38,7 +48,7 @@ public class GainTable {
         return tableInfoList;
     }
 
-    public static List<FieldInfo> getFieldInfo(Connection conn, String tableName) {
+    private static List<FieldInfo> getFieldInfo(Connection conn, String tableName) {
         String FIELD_SQL = "show full fields from " + tableName;
 
         List<FieldInfo> fieldInfoList = new ArrayList<>();
@@ -47,7 +57,7 @@ public class GainTable {
 
         ) {
             while (rs.next()) {
-                String field = transforField(rs.getString("field"), false);
+                String field = transforField(rs.getString("field"));
                 String type = transforType(rs.getString("type"));
                 String key = rs.getString("key");
 
@@ -86,18 +96,15 @@ public class GainTable {
         return res;
     }
 
-    private static String transforField(String name, boolean upperFirst) {
+    private static String transforField(String name) {
         StringBuilder sb = new StringBuilder();
         String[] strs = name.split("_");
-        sb.append(upperFirst ? upperFirstLetter(strs[0]) : strs[0]);
+        sb.append(strs[0]);
 
         for (int i = 1; i < strs.length; i++) {
-            sb.append(upperFirstLetter(strs[i]));
+            sb.append(TranStrUtils.upperFirstLetter(strs[i]));
         }
         return sb.toString();
     }
 
-    private static String upperFirstLetter(String str) {
-        return Character.toUpperCase(str.charAt(0)) + str.substring(1);
-    }
 }
