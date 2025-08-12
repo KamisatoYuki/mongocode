@@ -29,6 +29,7 @@ public class CodeApi {
                 tableInfoList = gainTable.fetchTableInfo(gainTable.getTableNameList());
             }
             GenCode.genCode(tableInfoList);
+            ctx.status(200).result("生成代码成功");
         } catch (Exception e) {
             ctx.status(500).result("生成代码失败");
         }
