@@ -21,6 +21,7 @@ public class GainTable {
     private String password;
     private String packageName;
     private String projectName;
+    private List<String> tableNameList;
 
     private String getUrl() {
         return "jdbc:mysql://localhost:3306/" + databaseName
