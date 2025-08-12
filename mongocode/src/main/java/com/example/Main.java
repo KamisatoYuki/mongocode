@@ -14,7 +14,8 @@ public class Main {
         gainTable.setPassword("Mysql123");
         gainTable.setPackageName("com.demo");
         gainTable.setProjectName("demos");
-        List<TableInfo> tableInfoList = gainTable.getTableInfo();
+        List<String> tableList = gainTable.fetchTableList();
+        List<TableInfo> tableInfoList = gainTable.fetchTableInfo(tableList);
         try {
             GenCode.genCode(tableInfoList);
         } catch (Exception e) {

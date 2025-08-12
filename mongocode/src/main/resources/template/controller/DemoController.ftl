@@ -109,16 +109,13 @@ public class ${tableName?cap_first}Controller {
         QueryWrapper queryWrapper = QueryWrapper.create()
                 .select()
                 .from(${tableName?upper_case})
-                .and(${tableName?upper_case}.USER_ACCOUNT.like(user.getUserAccount(),If::hasText))
-                .and(${tableName?upper_case}.USER_PASSWORD.like(user.getUserPassword(),If::hasText))
-                .and(${tableName?upper_case}.USER_NAME.like(user.getUserName(),If::hasText))
-                .and(${tableName?upper_case}.USER_AVATAR.like(user.getUserAvatar(),If::hasText))
-                .and(${tableName?upper_case}.USER_PROFILE.like(user.getUserProfile(),If::hasText))
-                .and(${tableName?upper_case}.USER_ROLE.like(user.getUserRole(),If::hasText));
-
+<#list fieldInfoList as fieldInfo>
+<#if fieldInfo.type=="String">
+                .and(${tableName?upper_case}.${fieldInfo.upperField}.like(${tableName}.get${fieldInfo.field?cap_first}(),If::hasText))
+</#if>
+</#list>;
         Page<${tableName?cap_first}> ${tableName}Page = ${tableName}Service.page(new Page<>(${tableName}QueryDTO.getPageNumber(), ${tableName}QueryDTO.getPageSize(), integer), queryWrapper);
         return ResultUtils.success(PageUtils.convert(${tableName}Page,${tableName?cap_first}VO::new));
-
     }
 
     @GetMapping("/get/{id}")

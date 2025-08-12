@@ -22,61 +22,72 @@ public class GainTable {
     private String packageName;
     private String projectName;
 
-    public List<TableInfo> getTableInfo() {
-        String TABLE_SQL = "show table status";
-        String url = "jdbc:mysql://localhost:3306/" + databaseName
+    private String getUrl() {
+        return "jdbc:mysql://localhost:3306/" + databaseName
                 + "?useSSL=false&allowPublicKeyRetrieval=true";
+    }
 
-        List<TableInfo> tableInfoList = new ArrayList<>();
+    public List<String> fetchTableList() {
+        String TABLE_SQL = "show table status";
+        List<String> tableList = new ArrayList<>();
 
-        try (Connection conn = DriverManager.getConnection(url, username, password);
+        try (Connection conn = DriverManager.getConnection(getUrl(), username, password);
                 PreparedStatement ps = conn.prepareStatement(TABLE_SQL);
                 ResultSet rs = ps.executeQuery();
 
         ) {
             while (rs.next()) {
-                TableInfo tableInfo = new TableInfo();
-                String name = rs.getString("name");
-                tableInfo.setTableName(transforField(name));
-                tableInfo.setPackageName(packageName);
-                tableInfo.setProjectName(projectName);
-                tableInfo.setUrl(url);
-                tableInfo.setUsername(username);
-                tableInfo.setPassword(password);
-
-                List<FieldInfo> fieldInfoList = getFieldInfo(conn, name);
-                tableInfo.setFieldInfoList(fieldInfoList);
-                tableInfoList.add(tableInfo);
+                tableList.add(rs.getString("name"));
             }
         } catch (Exception e) {
             throw new RuntimeException("获取表信息失败", e);
         }
-        return tableInfoList;
+        return tableList;
     }
 
-    private List<FieldInfo> getFieldInfo(Connection conn, String tableName) {
-        String FIELD_SQL = "show full fields from " + tableName;
+    public List<TableInfo> fetchTableInfo(List<String> tableList) {
+        List<TableInfo> tableInfoList = new ArrayList<>();
 
-        List<FieldInfo> fieldInfoList = new ArrayList<>();
-        try (PreparedStatement ps = conn.prepareStatement(FIELD_SQL);
-                ResultSet rs = ps.executeQuery();
+        try (Connection conn = DriverManager.getConnection(getUrl(), username, password)) {
+            for (String tableName : tableList) {
+                String FIELD_SQL = "show full fields from " + tableName;
 
-        ) {
-            while (rs.next()) {
-                String field = transforField(rs.getString("field"));
-                String type = transforType(rs.getString("type"));
-                String key = rs.getString("key");
+                TableInfo tableInfo = new TableInfo();
+                tableInfoList.add(tableInfo);
+                tableInfo.setTableName(tableName);
+                tableInfo.setUrl(getUrl());
+                tableInfo.setUsername(username);
+                tableInfo.setPassword(password);
+                tableInfo.setPackageName(packageName);
+                tableInfo.setProjectName(projectName);
+                List<FieldInfo> fieldInfoList = new ArrayList<>();
+                tableInfo.setFieldInfoList(fieldInfoList);
 
-                FieldInfo fieldInfo = new FieldInfo();
-                fieldInfo.setField(field);
-                fieldInfo.setType(type);
-                fieldInfo.setPri("PRI".equals(key));
-                fieldInfoList.add(fieldInfo);
+                try (PreparedStatement ps = conn.prepareStatement(FIELD_SQL);
+                        ResultSet rs = ps.executeQuery()
+
+                ) {
+                    while (rs.next()) {
+                        String field = rs.getString("field");
+                        String type = transforType(rs.getString("type"));
+                        String key = rs.getString("key");
+
+                        FieldInfo fieldInfo = new FieldInfo();
+                        fieldInfo.setField(transforField(field));
+                        fieldInfo.setUpperField(field.toUpperCase());
+                        fieldInfo.setType(type);
+                        fieldInfo.setPri("PRI".equals(key));
+                        fieldInfoList.add(fieldInfo);
+                    }
+                } catch (Exception e) {
+                    throw new RuntimeException("获取表" + tableName + "的字段失败", e);
+                }
             }
+
         } catch (Exception e) {
-            throw new RuntimeException("获取表" + tableName + "的字段失败", e);
+            throw new RuntimeException("获取表信息失败", e);
         }
-        return fieldInfoList;
+        return tableInfoList;
     }
 
     private String transforType(String type) {
@@ -112,5 +123,4 @@ public class GainTable {
         }
         return sb.toString();
     }
-
 }
